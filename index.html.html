@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>課業清單｜作業管理與期限提醒</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        --font-sans: "Noto Serif TC", serif;
+      }
+      body,
+      button,
+      input,
+      select,
+      textarea {
+        font-family: var(--font-sans);
+      }
+      body {
+        background-color: #f4efe6;
+        color: #2b2520;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-[#F4EFE6] text-[#2B2520] antialiased selection:bg-[#E6DCCB] selection:text-[#2B2520]">
+    <header class="border-b border-[#E2D9C8] bg-[#FCFBF8]">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:gap-8 sm:px-6 sm:py-4 lg:px-8">
+        <a
+          href="#top"
+          id="brand-link"
+          class="text-lg font-bold tracking-tight text-[#2B2520] whitespace-nowrap shrink-0"
+        >
+          課業清單
+        </a>
+
+        <nav aria-label="主分頁導覽" class="flex items-center gap-5 text-sm font-medium text-[#6E6458] sm:gap-7">
+          <button
+            type="button"
+            id="nav-tasks"
+            class="py-1.5 whitespace-nowrap shrink-0 border-b-2 border-[#785A40] font-semibold text-[#5B422D] transition-colors"
+          >
+            作業管理
+          </button>
+          <button
+            type="button"
+            id="nav-stats"
+            class="py-1.5 whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-[#2B2520] transition-colors"
+          >
+            學習統計
+          </button>
+        </nav>
+
+        <div class="flex items-center shrink-0">
+          <button
+            type="button"
+            id="open-create-btn"
+            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#785A40] px-3.5 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#644A35] sm:px-4"
+          >
+            <span>＋ 新增作業</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <!-- 作業管理分頁 -->
+      <div id="page-tasks">
+        <section class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-[#2B2520] sm:text-[26px]">
+              作業管理與期限提醒
+            </h1>
+            <p class="mt-1 text-sm text-[#6E6458]">
+              今天是 <span id="today-display" class="tabular-nums font-medium text-[#4A4036]"></span>，清單依截止日由近到遠排序，可搭配右側番茄鐘專注完成作業。
+            </p>
+          </div>
+          <button
+            type="button"
+            id="clear-completed-btn"
+            class="hidden self-start text-xs font-medium text-[#7A6F63] underline-offset-4 hover:text-[#2B2520] hover:underline sm:self-auto whitespace-nowrap shrink-0"
+          ></button>
+        </section>
+
+        <!-- 急迫度統計卡 -->
+        <section
+          aria-label="期限急迫度統計"
+          class="mb-6 grid grid-cols-2 divide-y divide-[#E4DDD0] overflow-hidden rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-[0_1px_2px_rgba(43,37,32,0.04)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+        >
+          <button type="button" data-kpi="pending" class="flex flex-col items-start px-5 py-4 text-left transition-colors hover:bg-[#F5F1E9]">
+            <span class="text-xs font-medium text-[#7A6F63]">待完成總數</span>
+            <span id="stat-pending" class="tabular-nums mt-1 text-2xl font-semibold text-[#2B2520]">0</span>
+          </button>
+          <button type="button" data-kpi="red" class="flex flex-col items-start border-l border-[#E4DDD0] px-5 py-4 text-left transition-colors hover:bg-[#FDF3F2]/70 sm:border-l-0">
+            <span class="text-xs font-medium text-[#9D3232]">急迫（逾期・今日）</span>
+            <span id="stat-red" class="tabular-nums mt-1 text-2xl font-semibold text-[#B83B3B]">0</span>
+          </button>
+          <button type="button" data-kpi="orange" class="flex flex-col items-start px-5 py-4 text-left transition-colors hover:bg-[#FDF7ED]/70">
+            <span class="text-xs font-medium text-[#9B5915]">即將到期（1–3 日）</span>
+            <span id="stat-orange" class="tabular-nums mt-1 text-2xl font-semibold text-[#B86B1A]">0</span>
+          </button>
+          <button type="button" data-kpi="green" class="flex flex-col items-start border-l border-[#E4DDD0] px-5 py-4 text-left transition-colors hover:bg-[#F2F7F3]/70 sm:border-l-0">
+            <span class="text-xs font-medium text-[#346641]">時間充裕（4 日以上）</span>
+            <span id="stat-green" class="tabular-nums mt-1 text-2xl font-semibold text-[#3F7A4E]">0</span>
+          </button>
+        </section>
+
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
+          <!-- 番茄鐘計時器 -->
+          <div class="order-1 lg:order-2 lg:sticky lg:top-6">
+            <aside aria-label="番茄鐘計時器" class="overflow-hidden rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-[0_1px_2px_rgba(43,37,32,0.04)]">
+              <div class="flex items-center justify-between border-b border-[#E6DEC8] bg-[#F5F1E9] px-5 py-3.5">
+                <h2 class="text-sm font-semibold text-[#2B2520]">番茄鐘計時器</h2>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    id="timer-sound-btn"
+                    title="提示音切換"
+                    class="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium text-[#6E6458] transition-colors hover:bg-[#EAE3D5] hover:text-[#2B2520]"
+                  >
+                    音效開
+                  </button>
+                  <button
+                    type="button"
+                    id="timer-settings-btn"
+                    title="時間設定"
+                    class="flex h-9 w-12 items-center justify-center rounded-lg text-xs font-medium text-[#6E6458] transition-colors hover:bg-[#EAE3D5] hover:text-[#2B2520]"
+                  >
+                    設定
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-5">
+                <div role="tablist" class="grid grid-cols-2 gap-1 rounded-lg border border-[#E2D9C8] bg-[#EAE3D5] p-1">
+                  <button
+                    type="button"
+                    id="mode-focus-btn"
+                    class="min-h-[34px] rounded-md bg-[#FCFBF8] px-3 py-1 text-xs font-semibold text-[#5B422D] shadow-sm whitespace-nowrap transition-colors"
+                  >
+                    專注 (25 分)
+                  </button>
+                  <button
+                    type="button"
+                    id="mode-break-btn"
+                    class="min-h-[34px] rounded-md px-3 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap transition-colors"
+                  >
+                    休息 (5 分)
+                  </button>
+                </div>
+
+                <div id="timer-settings-panel" class="mt-3 hidden grid grid-cols-2 gap-3 rounded-lg border border-[#E4DDD0] bg-[#F5F1E9] p-3 text-xs">
+                  <div>
+                    <label for="focus-min-input" class="mb-1 block font-medium text-[#5E5449]">專注（分鐘）</label>
+                    <input
+                      id="focus-min-input"
+                      type="number"
+                      min="1"
+                      max="90"
+                      value="25"
+                      class="tabular-nums w-full rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1.5 text-sm text-[#2B2520]"
+                    />
+                  </div>
+                  <div>
+                    <label for="break-min-input" class="mb-1 block font-medium text-[#5E5449]">休息（分鐘）</label>
+                    <input
+                      id="break-min-input"
+                      type="number"
+                      min="1"
+                      max="30"
+                      value="5"
+                      class="tabular-nums w-full rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1.5 text-sm text-[#2B2520]"
+                    />
+                  </div>
+                </div>
+
+                <div class="my-6 text-center">
+                  <p id="timer-state-label" class="text-xs font-medium text-[#7A6F63]">準備開始專注</p>
+                  <div id="timer-display" class="tabular-nums mt-1.5 text-5xl font-semibold tracking-tight text-[#2B2520]">
+                    25:00
+                  </div>
+                  <div class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#EDE6D9]">
+                    <div
+                      id="timer-progress-bar"
+                      class="h-full w-full origin-left bg-[#785A40] transition-transform duration-200"
+                      style="transform: scaleX(0)"
+                    ></div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    id="timer-start-btn"
+                    class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#785A40] px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#644A35]"
+                  >
+                    開始專注
+                  </button>
+                  <button
+                    type="button"
+                    id="timer-reset-btn"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#DDD3C3] bg-white px-4 py-2 text-sm font-medium text-[#52483E] whitespace-nowrap transition-colors hover:bg-[#F5F1E9]"
+                  >
+                    重設
+                  </button>
+                </div>
+
+                <div
+                  id="timer-status-msg"
+                  class="mt-4 hidden rounded-lg border border-[#D8CBB8] bg-[#F4EDE1] px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[#5B422D]"
+                ></div>
+
+                <div class="mt-5 border-t border-[#E8E0D2] pt-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-[#7A6F63]">連結專注作業</span>
+                    <button
+                      type="button"
+                      id="unlink-homework-btn"
+                      class="hidden text-xs text-[#8C8174] hover:text-[#2B2520]"
+                    >
+                      取消連結
+                    </button>
+                  </div>
+                  <div id="linked-homework-info" class="mt-2 hidden">
+                    <p id="linked-homework-title" class="text-sm font-semibold text-[#2B2520]"></p>
+                    <p id="linked-homework-meta" class="mt-1 text-xs text-[#6E6458] tabular-nums"></p>
+                  </div>
+                  <div id="linked-homework-select-wrap" class="mt-2">
+                    <select
+                      id="linked-homework-select"
+                      aria-label="選擇要專注的作業"
+                      class="min-h-[38px] w-full rounded-lg border border-[#DDD3C3] bg-[#F5F1E9] px-3 py-1.5 text-xs text-[#4A4036] focus:border-[#785A40] focus:bg-white focus:outline-none"
+                    >
+                      <option value="">自由專注（或從清單點選「開始專注」）</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- 左側作業清單 -->
+          <div class="order-2 min-w-0 lg:order-1">
+            <section aria-label="篩選與搜尋" class="mb-4 flex flex-col gap-3">
+              <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <input
+                  id="search-input"
+                  type="search"
+                  placeholder="搜尋作業名稱、科目或備註..."
+                  class="min-h-[40px] flex-1 rounded-lg border border-[#DDD3C3] bg-[#FCFBF8] px-3.5 text-sm text-[#2B2520] placeholder:text-[#A39789] focus:border-[#785A40] focus:bg-white focus:outline-none"
+                />
+                <select
+                  id="subject-filter"
+                  aria-label="篩選科目"
+                  class="min-h-[40px] rounded-lg border border-[#DDD3C3] bg-[#FCFBF8] px-3 py-2 text-sm font-medium text-[#4A4036] focus:border-[#785A40] focus:bg-white focus:outline-none"
+                >
+                  <option value="all">全部科目</option>
+                </select>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div id="status-filter-group" class="flex items-center gap-1 rounded-lg border border-[#E2D9C8] bg-[#EAE3D5] p-1">
+                  <button type="button" data-status="all" class="min-h-[32px] rounded-md bg-[#FCFBF8] px-2.5 py-1 text-xs font-medium text-[#2B2520] shadow-sm whitespace-nowrap">全部</button>
+                  <button type="button" data-status="pending" class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap">未完成</button>
+                  <button type="button" data-status="completed" class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap">已完成</button>
+                </div>
+
+                <div id="urgency-filter-group" class="flex items-center gap-1 rounded-lg border border-[#E2D9C8] bg-[#EAE3D5] p-1">
+                  <button type="button" data-urgency="all" class="min-h-[32px] rounded-md bg-[#FCFBF8] px-2.5 py-1 text-xs font-medium text-[#2B2520] shadow-sm whitespace-nowrap">全部急迫度</button>
+                  <button type="button" data-urgency="red" class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap">紅・急迫</button>
+                  <button type="button" data-urgency="orange" class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap">橘・即將</button>
+                  <button type="button" data-urgency="green" class="min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium text-[#6E6458] hover:text-[#2B2520] whitespace-nowrap">綠・充裕</button>
+                </div>
+              </div>
+            </section>
+
+            <section aria-label="作業清單" class="overflow-hidden rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-[0_1px_2px_rgba(43,37,32,0.04)]">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DEC8] bg-[#F5F1E9] px-4 py-3 text-xs text-[#6E6458] sm:px-5">
+                <span>顯示 <strong id="list-count" class="tabular-nums font-semibold text-[#2B2520]">0</strong> 項作業（依截止日排序）</span>
+                <span>
+                  <span class="font-medium text-[#B83B3B]">紅</span> 逾期 / 今日
+                  <span class="mx-1.5 text-[#CFC4B2]">·</span>
+                  <span class="font-medium text-[#B86B1A]">橘</span> 1–3 天
+                  <span class="mx-1.5 text-[#CFC4B2]">·</span>
+                  <span class="font-medium text-[#3F7A4E]">綠</span> 4 天以上
+                </span>
+              </div>
+
+              <ul id="homework-list" class="divide-y divide-[#E8E0D2]"></ul>
+
+              <div id="empty-state" class="hidden flex-col items-center justify-center px-6 py-16 text-center">
+                <p id="empty-title" class="text-base font-semibold text-[#2B2520]"></p>
+                <p id="empty-desc" class="mt-1.5 max-w-md text-sm text-[#7A6F63]"></p>
+                <div class="mt-5 flex items-center gap-3">
+                  <button type="button" id="reset-filters-btn" class="hidden min-h-[40px] rounded-lg border border-[#DDD3C3] bg-white px-4 py-2 text-sm font-medium text-[#52483E] hover:bg-[#F5F1E9]">
+                    重設篩選條件
+                  </button>
+                  <button type="button" id="empty-add-btn" class="min-h-[40px] rounded-lg bg-[#785A40] px-4 py-2 text-sm font-medium text-white hover:bg-[#644A35]">
+                    ＋ 新增作業
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- 學習統計分頁 -->
+      <div id="page-stats" class="hidden">
+        <section class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-[#2B2520] sm:text-[26px]">學習統計</h1>
+            <p class="mt-1 text-sm text-[#6E6458]">檢視今日作業完成進度、近 7 天專注時數變化與各科目時間投入比例。</p>
+          </div>
+          <button
+            type="button"
+            id="back-to-timer-btn"
+            class="hidden self-start text-xs font-medium text-[#785A40] underline-offset-4 hover:underline sm:self-auto whitespace-nowrap"
+          ></button>
+        </section>
+
+        <div id="stats-container" class="space-y-6"></div>
+      </div>
+
+      <footer class="mt-8 flex flex-col items-center justify-between gap-2 text-xs text-[#8C8174] sm:flex-row">
+        <span>所有作業與番茄鐘學習統計皆自動儲存在您的瀏覽器本機空間（localStorage）。</span>
+        <span>課業清單</span>
+      </footer>
+    </main>
+
+    <!-- 新增 / 編輯作業彈窗 -->
+    <div id="homework-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#2B2520]/40 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true">
+      <div id="modal-card" class="w-full max-w-lg rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-xl">
+        <div class="flex items-center justify-between border-b border-[#E8E0D2] px-6 py-4">
+          <h2 id="modal-title" class="text-lg font-semibold text-[#2B2520]">新增作業</h2>
+          <button type="button" id="close-modal-btn" class="flex h-10 w-10 items-center justify-center rounded-lg text-sm text-[#7A6F63] hover:bg-[#EFE9DE] hover:text-[#2B2520]">✕</button>
+        </div>
+        <form id="homework-form" class="space-y-5 px-6 py-5">
+          <div id="modal-error" class="hidden rounded-lg border border-[#ECC9C6] bg-[#FDF3F2] px-3.5 py-2.5 text-sm text-[#B83B3B]"></div>
+
+          <div>
+            <label for="input-title" class="mb-1.5 block text-sm font-medium text-[#3D352E]">作業名稱 <span class="text-[#B83B3B]">*</span></label>
+            <input id="input-title" type="text" placeholder="例如：數學第三章習題、英文閱讀心得" class="w-full rounded-lg border border-[#D8CEBE] bg-white px-3.5 py-2.5 text-sm text-[#2B2520] placeholder:text-[#A39789] focus:border-[#785A40] focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="input-subject" class="mb-1.5 block text-sm font-medium text-[#3D352E]">科目分類 <span class="text-[#B83B3B]">*</span></label>
+            <input id="input-subject" type="text" placeholder="輸入或點選下方科目" class="w-full rounded-lg border border-[#D8CEBE] bg-white px-3.5 py-2.5 text-sm text-[#2B2520] placeholder:text-[#A39789] focus:border-[#785A40] focus:outline-none" />
+            <div id="subject-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <label for="input-due-date" class="block text-sm font-medium text-[#3D352E]">截止日期 <span class="text-[#B83B3B]">*</span></label>
+              <div id="quick-date-btns" class="flex items-center gap-1.5">
+                <button type="button" data-offset="0" class="rounded-md bg-[#EFE9DE] px-2 py-1 text-xs font-medium text-[#5E5449] hover:bg-[#E4DCCD]">今天</button>
+                <button type="button" data-offset="1" class="rounded-md bg-[#EFE9DE] px-2 py-1 text-xs font-medium text-[#5E5449] hover:bg-[#E4DCCD]">明天</button>
+                <button type="button" data-offset="3" class="rounded-md bg-[#EFE9DE] px-2 py-1 text-xs font-medium text-[#5E5449] hover:bg-[#E4DCCD]">3 天後</button>
+                <button type="button" data-offset="7" class="rounded-md bg-[#EFE9DE] px-2 py-1 text-xs font-medium text-[#5E5449] hover:bg-[#E4DCCD]">一週後</button>
+              </div>
+            </div>
+            <input id="input-due-date" type="date" class="tabular-nums w-full rounded-lg border border-[#D8CEBE] bg-white px-3.5 py-2.5 text-sm text-[#2B2520] focus:border-[#785A40] focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="input-notes" class="mb-1.5 block text-sm font-medium text-[#3D352E]">備註說明（選填）</label>
+            <textarea id="input-notes" rows="2" placeholder="例如：頁數範圍、繳交方式或注意事項" class="w-full resize-none rounded-lg border border-[#D8CEBE] bg-white px-3.5 py-2.5 text-sm text-[#2B2520] placeholder:text-[#A39789] focus:border-[#785A40] focus:outline-none"></textarea>
+          </div>
+
+          <div id="modal-completed-wrap" class="hidden items-center gap-2.5 pt-1">
+            <input id="input-completed" type="checkbox" class="h-4 w-4 rounded border-[#CFC4B2] accent-[#785A40]" />
+            <label for="input-completed" class="text-sm font-medium text-[#5E5449] select-none">標記為已完成</label>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 border-t border-[#E8E0D2] pt-4">
+            <button type="button" id="cancel-modal-btn" class="min-h-[40px] rounded-lg border border-[#DDD3C3] bg-white px-4 py-2 text-sm font-medium text-[#5E5449] hover:bg-[#F5F1E9]">取消</button>
+            <button type="submit" id="submit-modal-btn" class="min-h-[40px] rounded-lg bg-[#785A40] px-5 py-2 text-sm font-medium text-white hover:bg-[#644A35]">新增作業</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 刪除復原提示 -->
+    <div id="undo-toast" class="fixed right-4 bottom-4 z-40 hidden items-center gap-4 rounded-xl border border-[#4A4036] bg-[#2B2520] px-4 py-3 text-sm text-[#FCFBF8] shadow-lg sm:right-6 sm:bottom-6">
+      <span id="undo-toast-text" class="max-w-[220px] truncate"></span>
+      <button type="button" id="undo-delete-btn" class="font-semibold text-[#D6B896] hover:text-[#E8D2B8] whitespace-nowrap">復原</button>
+    </div>
+
+    <script>
+      (function () {
+        const STORAGE_KEY = 'homework_planner_items_v1';
+        const FOCUS_LOGS_KEY = 'homework_planner_focus_logs_v1';
+        const DEFAULT_SUBJECTS = ['國文', '英文', '數學', '自然科學', '社會歷史', '地理公民', '資訊科技', '其他'];
+        const SUBJECT_PALETTE = ['#785A40', '#596E52', '#B87A3D', '#6C7A89', '#9E5A47', '#4D6B68', '#8C7D6B'];
+
+        function escapeHtml(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function parseLocalIso(iso) {
+          const [y, m, d] = iso.split('-').map(Number);
+          return new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+        }
+
+        function toLocalIso(date) {
+          const y = date.getFullYear();
+          const m = String(date.getMonth() + 1).padStart(2, '0');
+          const d = String(date.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+
+        function getTodayIso() {
+          return toLocalIso(new Date());
+        }
+
+        function addDays(baseIso, offset) {
+          const d = parseLocalIso(baseIso);
+          d.setDate(d.getDate() + offset);
+          return toLocalIso(d);
+        }
+
+        function getDayDiff(dueIso) {
+          const due = parseLocalIso(dueIso);
+          const today = parseLocalIso(getTodayIso());
+          return Math.round((due.getTime() - today.getTime()) / 86400000);
+        }
+
+        function formatTwDate(iso) {
+          const d = parseLocalIso(iso);
+          const w = ['日', '一', '二', '三', '四', '五', '六'];
+          return `${d.getMonth() + 1}月${d.getDate()}日 (${w[d.getDay()]})`;
+        }
+
+        function formatDuration(minutes) {
+          if (minutes < 60) return `${minutes} 分鐘`;
+          const h = Math.floor(minutes / 60);
+          const m = minutes % 60;
+          return m === 0 ? `${h} 小時` : `${h} 小時 ${m} 分`;
+        }
+
+        function getUrgency(dueDate, completed) {
+          const diff = getDayDiff(dueDate);
+          if (completed) return { level: 'done', label: '已完成' };
+          if (diff < 0) return { level: 'red', label: `已逾期 ${Math.abs(diff)} 天` };
+          if (diff === 0) return { level: 'red', label: '今天到期' };
+          if (diff <= 3) return { level: 'orange', label: `剩 ${diff} 天` };
+          return { level: 'green', label: `剩 ${diff} 天` };
+        }
+
+        function loadItems() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw === null) {
+              const today = getTodayIso();
+              const now = Date.now();
+              const seed = [
+                { id: 'seed-1', title: '微積分第三章習題練習', subject: '數學', dueDate: addDays(today, -1), completed: false, notes: '課本 p.112 第 1 至 15 題，需寫出計算過程', createdAt: now - 5000, pomodoroCount: 1, focusMinutes: 25 },
+                { id: 'seed-2', title: '英文閱讀測驗與單字卷訂正', subject: '英文', dueDate: today, completed: false, notes: 'Unit 4 核心單字造句十題', createdAt: now - 4000, pomodoroCount: 0, focusMinutes: 0 },
+                { id: 'seed-3', title: '化學反應速率實驗預報', subject: '自然科學', dueDate: addDays(today, 2), completed: false, notes: '整理實驗步驟與安全注意事項', createdAt: now - 3000, pomodoroCount: 0, focusMinutes: 0 },
+                { id: 'seed-4', title: '現代散文選讀心得報告', subject: '國文', dueDate: addDays(today, 6), completed: false, notes: '約 800 字，含文章結構分析', createdAt: now - 2000, pomodoroCount: 1, focusMinutes: 25 },
+                { id: 'seed-5', title: '台灣近代史年表整理', subject: '社會歷史', dueDate: addDays(today, 1), completed: true, completedAt: today, notes: '已上傳電子檔至班級資料夾', createdAt: now - 1000, pomodoroCount: 2, focusMinutes: 50 },
+              ];
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+              return seed;
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return [];
+          }
+        }
+
+        function loadFocusLogs() {
+          try {
+            const raw = localStorage.getItem(FOCUS_LOGS_KEY);
+            if (raw === null) {
+              const today = getTodayIso();
+              const now = Date.now();
+              const seed = [
+                { id: 'log-1', date: today, minutes: 25, subject: '數學', homeworkId: 'seed-1', homeworkTitle: '微積分第三章習題練習', completedAtTimestamp: now - 3600000 },
+                { id: 'log-2', date: addDays(today, -1), minutes: 25, subject: '國文', homeworkId: 'seed-4', homeworkTitle: '現代散文選讀心得報告', completedAtTimestamp: now - 86400000 },
+                { id: 'log-3', date: addDays(today, -2), minutes: 25, subject: '社會歷史', homeworkId: 'seed-5', homeworkTitle: '台灣近代史年表整理', completedAtTimestamp: now - 2 * 86400000 },
+                { id: 'log-4', date: addDays(today, -4), minutes: 25, subject: '社會歷史', homeworkId: 'seed-5', homeworkTitle: '台灣近代史年表整理', completedAtTimestamp: now - 4 * 86400000 },
+              ];
+              localStorage.setItem(FOCUS_LOGS_KEY, JSON.stringify(seed));
+              return seed;
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return [];
+          }
+        }
+
+        let audioCtx = null;
+        function unlockAudio() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        }
+        function playChime(mode) {
+          if (!state.soundEnabled) return;
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const notes = mode === 'focus'
+            ? [{ f: 587.33, s: 0, d: 0.25 }, { f: 783.99, s: 0.18, d: 0.28 }, { f: 1046.5, s: 0.36, d: 0.55 }]
+            : [{ f: 523.25, s: 0, d: 0.22 }, { f: 659.25, s: 0.18, d: 0.45 }];
+          notes.forEach((n) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.f, now + n.s);
+            gain.gain.setValueAtTime(0.0001, now + n.s);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + n.s + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.s + n.d);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + n.s);
+            osc.stop(now + n.s + n.d + 0.02);
+          });
+        }
+
+        const state = {
+          items: loadItems(),
+          focusLogs: loadFocusLogs(),
+          activePage: 'tasks',
+          statusFilter: 'all',
+          subjectFilter: 'all',
+          urgencyFilter: 'all',
+          searchQuery: '',
+          editingId: null,
+          activeHomeworkId: null,
+          timerMode: 'focus',
+          focusMin: 25,
+          breakMin: 5,
+          remainingSec: 25 * 60,
+          isRunning: false,
+          targetEnd: null,
+          intervalId: null,
+          soundEnabled: true,
+          deletedItem: null,
+          undoTimer: null,
+        };
+
+        function saveState() {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+          localStorage.setItem(FOCUS_LOGS_KEY, JSON.stringify(state.focusLogs));
+        }
+
+        function sortItems(list) {
+          return [...list].sort((a, b) => {
+            if (a.completed !== b.completed) return a.completed ? 1 : -1;
+            const c = a.dueDate.localeCompare(b.dueDate);
+            return c !== 0 ? c : (a.createdAt || 0) - (b.createdAt || 0);
+          });
+        }
+
+        function renderAll() {
+          const today = getTodayIso();
+          document.getElementById('today-display').textContent = `${today} (${formatTwDate(today)})`;
+
+          // Navigation tabs
+          const navTasks = document.getElementById('nav-tasks');
+          const navStats = document.getElementById('nav-stats');
+          const pageTasks = document.getElementById('page-tasks');
+          const pageStats = document.getElementById('page-stats');
+
+          if (state.activePage === 'tasks') {
+            navTasks.className = 'py-1.5 whitespace-nowrap shrink-0 border-b-2 border-[#785A40] font-semibold text-[#5B422D] transition-colors';
+            navStats.className = 'py-1.5 whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-[#2B2520] transition-colors';
+            pageTasks.classList.remove('hidden');
+            pageStats.classList.add('hidden');
+          } else {
+            navStats.className = 'py-1.5 whitespace-nowrap shrink-0 border-b-2 border-[#785A40] font-semibold text-[#5B422D] transition-colors';
+            navTasks.className = 'py-1.5 whitespace-nowrap shrink-0 border-b-2 border-transparent hover:text-[#2B2520] transition-colors';
+            pageStats.classList.remove('hidden');
+            pageTasks.classList.add('hidden');
+          }
+
+          // Summary KPI
+          let pending = 0, red = 0, orange = 0, green = 0, completed = 0;
+          state.items.forEach((item) => {
+            if (item.completed) { completed++; return; }
+            pending++;
+            const u = getUrgency(item.dueDate, false);
+            if (u.level === 'red') red++;
+            else if (u.level === 'orange') orange++;
+            else if (u.level === 'green') green++;
+          });
+          document.getElementById('stat-pending').textContent = pending;
+          document.getElementById('stat-red').textContent = red;
+          document.getElementById('stat-orange').textContent = orange;
+          document.getElementById('stat-green').textContent = green;
+
+          const clearBtn = document.getElementById('clear-completed-btn');
+          if (completed > 0) {
+            clearBtn.classList.remove('hidden');
+            clearBtn.textContent = `清除已完成作業 (${completed})`;
+          } else {
+            clearBtn.classList.add('hidden');
+          }
+
+          // Subject filter dropdown
+          const subjectSelect = document.getElementById('subject-filter');
+          const uniqueSubjects = Array.from(new Set(state.items.map((i) => i.subject)));
+          subjectSelect.innerHTML = '<option value="all">全部科目</option>' +
+            uniqueSubjects.map((s) => `<option value="${escapeHtml(s)}" ${state.subjectFilter === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+          // Filter pills active state
+          document.querySelectorAll('#status-filter-group button').forEach((btn) => {
+            const active = btn.dataset.status === state.statusFilter;
+            btn.className = `min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+              active ? 'bg-[#FCFBF8] text-[#2B2520] shadow-sm' : 'text-[#6E6458] hover:text-[#2B2520]'
+            }`;
+          });
+          document.querySelectorAll('#urgency-filter-group button').forEach((btn) => {
+            const active = btn.dataset.urgency === state.urgencyFilter;
+            btn.className = `min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+              active ? 'bg-[#FCFBF8] text-[#2B2520] shadow-sm' : 'text-[#6E6458] hover:text-[#2B2520]'
+            }`;
+          });
+
+          // Filter & render list
+          const q = state.searchQuery.trim().toLowerCase();
+          const filtered = sortItems(state.items.filter((item) => {
+            if (state.statusFilter === 'pending' && item.completed) return false;
+            if (state.statusFilter === 'completed' && !item.completed) return false;
+            if (state.subjectFilter !== 'all' && item.subject !== state.subjectFilter) return false;
+            if (state.urgencyFilter !== 'all') {
+              if (item.completed) return false;
+              if (getUrgency(item.dueDate, false).level !== state.urgencyFilter) return false;
+            }
+            if (q) {
+              const hit = item.title.toLowerCase().includes(q) ||
+                item.subject.toLowerCase().includes(q) ||
+                (item.notes || '').toLowerCase().includes(q);
+              if (!hit) return false;
+            }
+            return true;
+          }));
+
+          document.getElementById('list-count').textContent = filtered.length;
+          const listEl = document.getElementById('homework-list');
+          const emptyEl = document.getElementById('empty-state');
+
+          if (filtered.length > 0) {
+            emptyEl.classList.add('hidden');
+            emptyEl.classList.remove('flex');
+            listEl.innerHTML = filtered.map((item) => {
+              const u = getUrgency(item.dueDate, item.completed);
+              const badgeClass = {
+                red: 'bg-[#FDF3F2] border-[#ECC9C6] text-[#B83B3B]',
+                orange: 'bg-[#FDF7ED] border-[#ECD5B4] text-[#B86B1A]',
+                green: 'bg-[#F2F7F3] border-[#C5DEC9] text-[#3F7A4E]',
+                done: 'bg-[#F2EDE3] border-[#E0D7C7] text-[#7A6F63]',
+              }[u.level];
+              const isLinked = state.activeHomeworkId === item.id;
+              const rowBg = isLinked && !item.completed ? 'bg-[#F4EDE1]' : item.completed ? 'bg-[#F8F5EE]/80' : 'bg-[#FCFBF8] hover:bg-[#F7F3EA]';
+              const pomoText = (item.pomodoroCount > 0 || item.focusMinutes > 0)
+                ? `<span class="text-[#CFC4B2]">·</span><span class="tabular-nums font-medium text-[#6B4F37]">${item.pomodoroCount || 0} 顆番茄 (${item.focusMinutes || 0} 分鐘)</span>`
+                : '';
+              const notesText = item.notes
+                ? `<span class="text-[#CFC4B2]">·</span><span class="line-clamp-1 text-[#857A6D]">${escapeHtml(item.notes)}</span>`
+                : '';
+              const focusBtn = !item.completed ? `
+                <button type="button" data-action="focus" data-id="${escapeHtml(item.id)}" class="min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                  isLinked && state.isRunning && state.timerMode === 'focus'
+                    ? 'border-[#785A40] bg-[#785A40] text-white'
+                    : isLinked
+                      ? 'border-[#785A40] bg-[#EFE8DC] text-[#5B422D]'
+                      : 'border-[#DDD3C3] bg-white text-[#52483E] hover:border-[#785A40] hover:text-[#5B422D]'
+                }">${isLinked && state.isRunning && state.timerMode === 'focus' ? '專注中' : '開始專注'}</button>
+              ` : '';
+
+              return `
+                <li class="flex flex-col gap-3 px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${rowBg}">
+                  <div class="flex min-w-0 flex-1 items-start gap-3">
+                    <button type="button" data-action="toggle" data-id="${escapeHtml(item.id)}" aria-label="切換完成狀態" class="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-[#EFE8DB]">
+                      <span class="flex h-5 w-5 items-center justify-center rounded border ${item.completed ? 'border-[#596E52] bg-[#596E52] text-white text-xs' : 'border-[#C7BBA7] bg-white'}">
+                        ${item.completed ? '✓' : ''}
+                      </span>
+                    </button>
+                    <div class="min-w-0 flex-1 pt-1">
+                      <h3 class="text-[15px] font-medium leading-snug ${item.completed ? 'text-[#9A8F82] line-through' : 'text-[#2B2520]'}">${escapeHtml(item.title)}</h3>
+                      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#7A6F63]">
+                        <span class="font-medium text-[#52483E]">${escapeHtml(item.subject)}</span>
+                        <span class="text-[#CFC4B2]">·</span>
+                        <span class="tabular-nums">${escapeHtml(item.dueDate)} (${formatTwDate(item.dueDate)}) 截止</span>
+                        ${pomoText}
+                        ${notesText}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pl-10 sm:flex-nowrap sm:justify-end sm:pl-0">
+                    <span class="inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold whitespace-nowrap tabular-nums ${badgeClass}">${escapeHtml(u.label)}</span>
+                    ${focusBtn}
+                    <div class="flex items-center gap-1">
+                      <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="flex h-9 items-center justify-center rounded-lg px-2.5 text-xs text-[#7A6F63] hover:bg-[#EFE8DB] hover:text-[#2B2520]">編輯</button>
+                      <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="flex h-9 items-center justify-center rounded-lg px-2.5 text-xs text-[#7A6F63] hover:bg-[#FDF3F2] hover:text-[#B83B3B]">刪除</button>
+                    </div>
+                  </div>
+                </li>
+              `;
+            }).join('');
+          } else {
+            listEl.innerHTML = '';
+            emptyEl.classList.remove('hidden');
+            emptyEl.classList.add('flex');
+            const hasFilter = state.statusFilter !== 'all' || state.subjectFilter !== 'all' || state.urgencyFilter !== 'all' || state.searchQuery.trim() !== '';
+            document.getElementById('empty-title').textContent = hasFilter ? '沒有符合篩選條件的作業' : '目前尚未記錄任何作業';
+            document.getElementById('empty-desc').textContent = hasFilter ? '試著調整搜尋關鍵字、科目或急迫度篩選條件，或新增一筆新作業。' : '點擊下方按鈕新增你的第一筆作業，系統會自動依截止日期排序並提醒急迫度。';
+            document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasFilter);
+          }
+
+          renderTimer();
+          if (state.activePage === 'stats') renderStats();
+        }
+
+        function renderTimer() {
+          const mins = String(Math.floor(state.remainingSec / 60)).padStart(2, '0');
+          const secs = String(state.remainingSec % 60).padStart(2, '0');
+          const display = document.getElementById('timer-display');
+          display.textContent = `${mins}:${secs}`;
+          display.className = `tabular-nums mt-1.5 text-5xl font-semibold tracking-tight ${state.timerMode === 'focus' ? 'text-[#2B2520]' : 'text-[#44573E]'}`;
+
+          const totalSec = (state.timerMode === 'focus' ? state.focusMin : state.breakMin) * 60;
+          const ratio = totalSec > 0 ? Math.min(1, Math.max(0, 1 - state.remainingSec / totalSec)) : 0;
+          const bar = document.getElementById('timer-progress-bar');
+          bar.style.transform = `scaleX(${ratio})`;
+          bar.className = `h-full w-full origin-left transition-transform duration-200 ${state.timerMode === 'focus' ? 'bg-[#785A40]' : 'bg-[#596E52]'}`;
+
+          document.getElementById('timer-state-label').textContent = state.timerMode === 'focus'
+            ? (state.isRunning ? '專注進行中' : '準備開始專注')
+            : (state.isRunning ? '休息進行中' : '休息時間');
+
+          const startBtn = document.getElementById('timer-start-btn');
+          startBtn.className = `inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition-colors ${
+            state.timerMode === 'focus' ? 'bg-[#785A40] hover:bg-[#644A35]' : 'bg-[#596E52] hover:bg-[#495B43]'
+          }`;
+          startBtn.textContent = state.isRunning ? '暫停' : (state.remainingSec < totalSec && state.remainingSec > 0 ? '繼續計時' : (state.timerMode === 'focus' ? '開始專注' : '開始休息'));
+
+          const modeFocusBtn = document.getElementById('mode-focus-btn');
+          const modeBreakBtn = document.getElementById('mode-break-btn');
+          modeFocusBtn.textContent = `專注 (${state.focusMin} 分)`;
+          modeBreakBtn.textContent = `休息 (${state.breakMin} 分)`;
+          modeFocusBtn.className = `min-h-[34px] rounded-md px-3 py-1 text-xs whitespace-nowrap transition-colors ${state.timerMode === 'focus' ? 'bg-[#FCFBF8] font-semibold text-[#5B422D] shadow-sm' : 'font-medium text-[#6E6458] hover:text-[#2B2520]'}`;
+          modeBreakBtn.className = `min-h-[34px] rounded-md px-3 py-1 text-xs whitespace-nowrap transition-colors ${state.timerMode === 'break' ? 'bg-[#FCFBF8] font-semibold text-[#44573E] shadow-sm' : 'font-medium text-[#6E6458] hover:text-[#2B2520]'}`;
+
+          document.getElementById('timer-sound-btn').textContent = state.soundEnabled ? '音效開' : '靜音';
+          document.getElementById('focus-min-input').disabled = state.isRunning;
+          document.getElementById('break-min-input').disabled = state.isRunning;
+
+          const activeHw = state.activeHomeworkId ? state.items.find((i) => i.id === state.activeHomeworkId) : null;
+          const infoEl = document.getElementById('linked-homework-info');
+          const selectWrap = document.getElementById('linked-homework-select-wrap');
+          const unlinkBtn = document.getElementById('unlink-homework-btn');
+
+          if (activeHw) {
+            infoEl.classList.remove('hidden');
+            unlinkBtn.classList.remove('hidden');
+            selectWrap.classList.add('hidden');
+            document.getElementById('linked-homework-title').textContent = activeHw.title;
+            document.getElementById('linked-homework-meta').textContent = `${activeHw.subject} · 已累積 ${activeHw.pomodoroCount || 0} 顆番茄（${activeHw.focusMinutes || 0} 分鐘）`;
+          } else {
+            infoEl.classList.add('hidden');
+            unlinkBtn.classList.add('hidden');
+            selectWrap.classList.remove('hidden');
+            const pendingList = sortItems(state.items.filter((i) => !i.completed));
+            document.getElementById('linked-homework-select').innerHTML =
+              '<option value="">自由專注（或從清單點選「開始專注」）</option>' +
+              pendingList.map((hw) => `<option value="${escapeHtml(hw.id)}">[${escapeHtml(hw.subject)}] ${escapeHtml(hw.title)}</option>`).join('');
+          }
+
+          const backBtn = document.getElementById('back-to-timer-btn');
+          if (state.isRunning) {
+            document.title = `${mins}:${secs} ${state.timerMode === 'focus' ? '專注中' : '休息中'}｜課業清單`;
+            backBtn.classList.remove('hidden');
+            backBtn.textContent = `番茄鐘${state.timerMode === 'focus' ? '專注' : '休息'}計時中，返回查看 →`;
+          } else {
+            document.title = '課業清單｜作業管理與期限提醒';
+            backBtn.classList.add('hidden');
+          }
+        }
+
+        function renderStats() {
+          const today = getTodayIso();
+          const completedToday = state.items.filter((i) => i.completed && i.completedAt === today).length;
+          const pendingCount = state.items.filter((i) => !i.completed).length;
+          const todayLogs = state.focusLogs.filter((l) => l.date === today);
+          const todayMins = todayLogs.reduce((s, l) => s + l.minutes, 0);
+
+          const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+          const days = [];
+          for (let offset = -6; offset <= 0; offset++) {
+            const iso = addDays(today, offset);
+            const dObj = parseLocalIso(iso);
+            const m = state.focusLogs.filter((l) => l.date === iso).reduce((s, l) => s + l.minutes, 0);
+            days.push({
+              iso,
+              label: offset === 0 ? '今天' : `${dObj.getMonth() + 1}/${dObj.getDate()}`,
+              weekday: weekdays[dObj.getDay()],
+              minutes: m,
+              isToday: offset === 0,
+            });
+          }
+          const sevenTotal = days.reduce((s, d) => s + d.minutes, 0);
+          const sevenAvg = Math.round(sevenTotal / 7);
+          const maxMin = Math.max(...days.map((d) => d.minutes), 25);
+          const yMax = Math.max(25, Math.ceil(maxMin / 25) * 25);
+          const totalAll = state.focusLogs.reduce((s, l) => s + l.minutes, 0);
+
+          const subMap = new Map();
+          state.focusLogs.forEach((l) => subMap.set(l.subject, (subMap.get(l.subject) || 0) + l.minutes));
+          const subjects = Array.from(subMap.entries())
+            .map(([subject, minutes]) => ({
+              subject,
+              minutes,
+              pct: totalAll > 0 ? Math.round((minutes / totalAll) * 100) : 0,
+            }))
+            .sort((a, b) => b.minutes - a.minutes)
+            .map((e, i) => ({ ...e, color: SUBJECT_PALETTE[i % SUBJECT_PALETTE.length] }));
+
+          const r = 64;
+          const circ = 2 * Math.PI * r;
+          let acc = 0;
+          const donutCircles = subjects.map((s) => {
+            const frac = totalAll > 0 ? s.minutes / totalAll : 0;
+            const dash = Math.max(0, frac * circ - (subjects.length > 1 ? 3 : 0));
+            const off = -acc * circ;
+            acc += frac;
+            return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${s.color}" stroke-width="20" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${off}" />`;
+          }).join('');
+
+          const barsHtml = days.map((d) => {
+            const hPct = yMax > 0 ? Math.round((d.minutes / yMax) * 100) : 0;
+            return `
+              <div class="flex h-full flex-col items-center justify-end">
+                <div class="flex w-full flex-1 flex-col items-center justify-end pb-1">
+                  <span class="tabular-nums mb-1.5 text-[11px] font-medium ${d.minutes > 0 ? (d.isToday ? 'text-[#5B422D]' : 'text-[#6E6458]') : 'text-[#C2B7A6]'}">${d.minutes}</span>
+                  <div class="flex h-28 w-full max-w-[36px] items-end justify-center">
+                    ${d.minutes > 0
+                      ? `<div class="w-full rounded-t-md ${d.isToday ? 'bg-[#785A40]' : 'bg-[#A68B70]'}" style="height:${Math.max(8, hPct)}%"></div>`
+                      : '<div class="h-[2px] w-full rounded bg-[#E4DDD0]"></div>'}
+                  </div>
+                </div>
+                <div class="mt-1.5 text-center leading-tight">
+                  <div class="tabular-nums text-[11px] ${d.isToday ? 'font-semibold text-[#5B422D]' : 'text-[#6E6458]'}">${d.label}</div>
+                  <div class="text-[10px] text-[#9A8F82]">週${d.weekday}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          const subjectListHtml = subjects.map((s) => `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-sm" style="background-color:${s.color}"></span>
+                  <span class="truncate font-medium text-[#3D352E]">${escapeHtml(s.subject)}</span>
+                </div>
+                <span class="tabular-nums shrink-0 text-[#6E6458]">${s.minutes} 分鐘 (${s.pct}%)</span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE9DE]">
+                <div class="h-full rounded-full" style="width:${Math.max(4, s.pct)}%;background-color:${s.color}"></div>
+              </div>
+            </div>
+          `).join('');
+
+          const recentLogsHtml = [...state.focusLogs]
+            .sort((a, b) => (b.completedAtTimestamp || 0) - (a.completedAtTimestamp || 0))
+            .slice(0, 6)
+            .map((l) => `
+              <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+                <div class="min-w-0 flex-1">
+                  <span class="font-medium text-[#2B2520]">${escapeHtml(l.homeworkTitle || '自由專注')}</span>
+                  <span class="ml-2 text-xs text-[#7A6F63]">${escapeHtml(l.subject)}</span>
+                </div>
+                <div class="tabular-nums flex items-center gap-3 text-xs text-[#7A6F63] shrink-0">
+                  <span>${l.date === today ? '今天' : escapeHtml(l.date)}</span>
+                  <span class="font-semibold text-[#6B4F37]">+${l.minutes} 分鐘</span>
+                </div>
+              </li>
+            `).join('');
+
+          document.getElementById('stats-container').innerHTML = `
+            <section class="grid grid-cols-2 divide-y divide-[#E4DDD0] overflow-hidden rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-[0_1px_2px_rgba(43,37,32,0.04)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              <div class="px-5 py-4">
+                <span class="text-xs font-medium text-[#7A6F63]">今日完成作業</span>
+                <div class="tabular-nums mt-1 text-2xl font-semibold text-[#2B2520]">${completedToday} 項</div>
+                <p class="mt-1 text-xs text-[#857A6D]">目前仍有 ${pendingCount} 項待完成</p>
+              </div>
+              <div class="border-l border-[#E4DDD0] px-5 py-4 sm:border-l-0">
+                <span class="text-xs font-medium text-[#7A6F63]">今日總專注時間</span>
+                <div class="tabular-nums mt-1 text-2xl font-semibold text-[#6B4F37]">${formatDuration(todayMins)}</div>
+                <p class="tabular-nums mt-1 text-xs text-[#857A6D]">今日完成 ${todayLogs.length} 次專注</p>
+              </div>
+              <div class="px-5 py-4">
+                <span class="text-xs font-medium text-[#7A6F63]">近 7 天專注時間</span>
+                <div class="tabular-nums mt-1 text-2xl font-semibold text-[#2B2520]">${formatDuration(sevenTotal)}</div>
+                <p class="tabular-nums mt-1 text-xs text-[#857A6D]">平均每日 ${sevenAvg} 分鐘</p>
+              </div>
+              <div class="border-l border-[#E4DDD0] px-5 py-4 sm:border-l-0">
+                <span class="text-xs font-medium text-[#7A6F63]">累計專注時間</span>
+                <div class="tabular-nums mt-1 text-2xl font-semibold text-[#2B2520]">${formatDuration(totalAll)}</div>
+                <p class="tabular-nums mt-1 text-xs text-[#857A6D]">共 ${state.focusLogs.length} 顆番茄紀錄</p>
+              </div>
+            </section>
+
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <section class="rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] p-5 shadow-[0_1px_2px_rgba(43,37,32,0.04)] sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-semibold text-[#2B2520]">近 7 天專注時間</h2>
+                    <p class="mt-0.5 text-xs text-[#7A6F63]">單位：分鐘（包含所有已完成之專注番茄）</p>
+                  </div>
+                  <span class="tabular-nums text-xs font-medium text-[#5E5449]">7 日合計 ${sevenTotal} 分鐘</span>
+                </div>
+                <div class="mt-6 flex gap-3">
+                  <div class="tabular-nums flex h-44 flex-col justify-between pb-6 text-right text-[11px] text-[#9A8F82]">
+                    <span>${yMax}</span><span>${Math.round(yMax / 2)}</span><span>0</span>
+                  </div>
+                  <div class="relative flex-1">
+                    <div class="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+                      <div class="border-t border-dashed border-[#E6DEC8]"></div>
+                      <div class="border-t border-dashed border-[#E6DEC8]"></div>
+                      <div class="border-t border-[#DCD3C3]"></div>
+                    </div>
+                    <div class="relative grid h-44 grid-cols-7 gap-2 sm:gap-3">${barsHtml}</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] p-5 shadow-[0_1px_2px_rgba(43,37,32,0.04)] sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 class="text-base font-semibold text-[#2B2520]">各科目時間分配</h2>
+                    <p className="mt-0.5 text-xs text-[#7A6F63]">依累計專注分鐘數統計比例</p>
+                  </div>
+                  <span class="tabular-nums text-xs font-medium text-[#5E5449]">${subjects.length} 個科目</span>
+                </div>
+                ${totalAll > 0 ? `
+                  <div class="mt-6 flex flex-col items-center gap-6 sm:flex-row">
+                    <div class="relative h-44 w-44 shrink-0">
+                      <svg viewBox="0 0 160 160" class="h-full w-full -rotate-90">
+                        <circle cx="80" cy="80" r="${r}" fill="none" stroke="#EFE9DE" stroke-width="20" />
+                        ${donutCircles}
+                      </svg>
+                      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span class="tabular-nums text-2xl font-semibold text-[#2B2520]">${totalAll}</span>
+                        <span class="text-[11px] font-medium text-[#7A6F63]">總分鐘</span>
+                      </div>
+                    </div>
+                    <div class="w-full min-w-0 flex-1 space-y-3">${subjectListHtml}</div>
+                  </div>
+                ` : '<div class="flex h-44 items-center justify-center text-sm text-[#7A6F63]">尚未有專注時間紀錄，完成一次番茄鐘專注後即可檢視各科目分配。</div>'}
+              </section>
+            </div>
+
+            <section class="overflow-hidden rounded-xl border border-[#E2D9C8] bg-[#FCFBF8] shadow-[0_1px_2px_rgba(43,37,32,0.04)]">
+              <div class="flex items-center justify-between border-b border-[#E6DEC8] bg-[#F5F1E9] px-5 py-3">
+                <h2 class="text-sm font-semibold text-[#2B2520]">近期專注紀錄</h2>
+                <span class="text-xs text-[#7A6F63]">最近 6 筆完成紀錄</span>
+              </div>
+              ${recentLogsHtml ? `<ul class="divide-y divide-[#E8E0D2]">${recentLogsHtml}</ul>` : '<div class="px-5 py-10 text-center text-sm text-[#7A6F63]">尚無專注紀錄。</div>'}
+            </section>
+          `;
+        }
+
+        function startTimer() {
+          unlockAudio();
+          document.getElementById('timer-status-msg').classList.add('hidden');
+          const totalSec = (state.timerMode === 'focus' ? state.focusMin : state.breakMin) * 60;
+          if (state.remainingSec <= 0) state.remainingSec = totalSec;
+          state.targetEnd = Date.now() + state.remainingSec * 1000;
+          state.isRunning = true;
+          clearInterval(state.intervalId);
+          state.intervalId = setInterval(() => {
+            const left = Math.max(0, Math.ceil((state.targetEnd - Date.now()) / 1000));
+            if (left <= 0) {
+              clearInterval(state.intervalId);
+              state.intervalId = null;
+              state.isRunning = false;
+              state.targetEnd = null;
+              const finishedMode = state.timerMode;
+              playChime(finishedMode);
+
+              const msgEl = document.getElementById('timer-status-msg');
+              msgEl.classList.remove('hidden');
+
+              if (finishedMode === 'focus') {
+                const mins = state.focusMin;
+                const hw = state.activeHomeworkId ? state.items.find((i) => i.id === state.activeHomeworkId) : null;
+                if (hw) {
+                  hw.pomodoroCount = (hw.pomodoroCount || 0) + 1;
+                  hw.focusMinutes = (hw.focusMinutes || 0) + mins;
+                }
+                state.focusLogs.push({
+                  id: `log-${Date.now()}`,
+                  date: getTodayIso(),
+                  minutes: mins,
+                  subject: hw ? hw.subject : '自由專注',
+                  homeworkId: hw ? hw.id : null,
+                  homeworkTitle: hw ? hw.title : undefined,
+                  completedAtTimestamp: Date.now(),
+                });
+                saveState();
+                state.timerMode = 'break';
+                state.remainingSec = state.breakMin * 60;
+                msgEl.textContent = hw ? `專注結束！已為此作業紀錄 1 顆番茄（+${mins} 分鐘）。` : `專注結束（${mins} 分鐘）！休息一下吧。`;
+              } else {
+                state.timerMode = 'focus';
+                state.remainingSec = state.focusMin * 60;
+                msgEl.textContent = '休息結束！準備開始下一輪專注。';
+              }
+              renderAll();
+            } else {
+              state.remainingSec = left;
+              renderTimer();
+            }
+          }, 250);
+          renderAll();
+        }
+
+        function pauseTimer() {
+          if (state.targetEnd) {
+            state.remainingSec = Math.max(0, Math.ceil((state.targetEnd - Date.now()) / 1000));
+          }
+          clearInterval(state.intervalId);
+          state.intervalId = null;
+          state.targetEnd = null;
+          state.isRunning = false;
+          renderAll();
+        }
+
+        function resetTimer() {
+          clearInterval(state.intervalId);
+          state.intervalId = null;
+          state.targetEnd = null;
+          state.isRunning = false;
+          state.remainingSec = (state.timerMode === 'focus' ? state.focusMin : state.breakMin) * 60;
+          document.getElementById('timer-status-msg').classList.add('hidden');
+          renderAll();
+        }
+
+        // Modal helpers
+        function renderSubjectChips(selected) {
+          const allSubs = Array.from(new Set([...DEFAULT_SUBJECTS, ...state.items.map((i) => i.subject)]));
+          document.getElementById('subject-chips').innerHTML = allSubs.map((s) => `
+            <button type="button" data-sub="${escapeHtml(s)}" class="min-h-[34px] rounded-md border px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+              s === selected
+                ? 'border-[#785A40] bg-[#EFE8DC] text-[#5B422D]'
+                : 'border-[#E4DDD0] bg-[#F5F1E9] text-[#5E5449] hover:bg-[#ECE5D8]'
+            }">${escapeHtml(s)}</button>
+          `).join('');
+        }
+
+        function openModal(editItem) {
+          state.editingId = editItem ? editItem.id : null;
+          document.getElementById('modal-title').textContent = editItem ? '編輯作業' : '新增作業';
+          document.getElementById('submit-modal-btn').textContent = editItem ? '儲存變更' : '新增作業';
+          document.getElementById('input-title').value = editItem ? editItem.title : '';
+          const subVal = editItem ? editItem.subject : '國文';
+          document.getElementById('input-subject').value = subVal;
+          renderSubjectChips(subVal);
+          document.getElementById('input-due-date').value = editItem ? editItem.dueDate : addDays(getTodayIso(), 1);
+          document.getElementById('input-notes').value = editItem ? (editItem.notes || '') : '';
+          document.getElementById('input-completed').checked = editItem ? editItem.completed : false;
+          document.getElementById('modal-completed-wrap').classList.toggle('hidden', !editItem);
+          document.getElementById('modal-completed-wrap').classList.toggle('flex', !!editItem);
+          document.getElementById('modal-error').classList.add('hidden');
+          const modal = document.getElementById('homework-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          document.getElementById('input-title').focus();
+        }
+
+        function closeModal() {
+          const modal = document.getElementById('homework-modal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+
+        // Event bindings
+        document.getElementById('nav-tasks').addEventListener('click', () => { state.activePage = 'tasks'; renderAll(); });
+        document.getElementById('brand-link').addEventListener('click', (e) => { e.preventDefault(); state.activePage = 'tasks'; renderAll(); });
+        document.getElementById('nav-stats').addEventListener('click', () => { state.activePage = 'stats'; renderAll(); });
+        document.getElementById('back-to-timer-btn').addEventListener('click', () => { state.activePage = 'tasks'; renderAll(); });
+
+        document.getElementById('open-create-btn').addEventListener('click', () => openModal(null));
+        document.getElementById('empty-add-btn').addEventListener('click', () => openModal(null));
+        document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+        document.getElementById('cancel-modal-btn').addEventListener('click', closeModal);
+        document.getElementById('homework-modal').addEventListener('click', (e) => { if (e.target.id === 'homework-modal') closeModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        document.getElementById('subject-chips').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-sub]');
+          if (!btn) return;
+          document.getElementById('input-subject').value = btn.dataset.sub;
+          renderSubjectChips(btn.dataset.sub);
+        });
+        document.getElementById('input-subject').addEventListener('input', (e) => renderSubjectChips(e.target.value));
+        document.getElementById('quick-date-btns').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-offset]');
+          if (!btn) return;
+          document.getElementById('input-due-date').value = addDays(getTodayIso(), Number(btn.dataset.offset));
+        });
+
+        document.getElementById('homework-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('input-title').value.trim();
+          const subject = document.getElementById('input-subject').value.trim() || '其他';
+          const dueDate = document.getElementById('input-due-date').value;
+          const notes = document.getElementById('input-notes').value.trim();
+          const completed = document.getElementById('input-completed').checked;
+          const errEl = document.getElementById('modal-error');
+
+          if (!title) { errEl.textContent = '請輸入作業名稱'; errEl.classList.remove('hidden'); return; }
+          if (!dueDate) { errEl.textContent = '請選擇截止日期'; errEl.classList.remove('hidden'); return; }
+
+          const today = getTodayIso();
+          if (state.editingId) {
+            state.items = state.items.map((item) => {
+              if (item.id !== state.editingId) return item;
+              return {
+                ...item,
+                title, subject, dueDate, notes, completed,
+                completedAt: completed ? (item.completed && item.completedAt ? item.completedAt : today) : undefined,
+              };
+            });
+          } else {
+            state.items.push({
+              id: `hw-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              title, subject, dueDate, notes, completed: false,
+              createdAt: Date.now(), pomodoroCount: 0, focusMinutes: 0,
+            });
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        });
+
+        document.getElementById('homework-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+
+          if (action === 'toggle') {
+            const today = getTodayIso();
+            state.items = state.items.map((i) => i.id === id ? { ...i, completed: !i.completed, completedAt: !i.completed ? today : undefined } : i);
+            saveState();
+            renderAll();
+          } else if (action === 'edit') {
+            const target = state.items.find((i) => i.id === id);
+            if (target) openModal(target);
+          } else if (action === 'delete') {
+            const target = state.items.find((i) => i.id === id);
+            if (!target) return;
+            if (state.activeHomeworkId === id) state.activeHomeworkId = null;
+            state.items = state.items.filter((i) => i.id !== id);
+            state.deletedItem = target;
+            saveState();
+            renderAll();
+
+            const toast = document.getElementById('undo-toast');
+            document.getElementById('undo-toast-text').textContent = `已刪除「${target.title}」`;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(state.undoTimer);
+            state.undoTimer = setTimeout(() => {
+              state.deletedItem = null;
+              toast.classList.add('hidden');
+              toast.classList.remove('flex');
+            }, 5000);
+          } else if (action === 'focus') {
+            state.activeHomeworkId = id;
+            state.timerMode = 'focus';
+            state.remainingSec = state.focusMin * 60;
+            startTimer();
+          }
+        });
+
+        document.getElementById('undo-delete-btn').addEventListener('click', () => {
+          if (!state.deletedItem) return;
+          state.items.push(state.deletedItem);
+          state.deletedItem = null;
+          clearTimeout(state.undoTimer);
+          const toast = document.getElementById('undo-toast');
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('clear-completed-btn').addEventListener('click', () => {
+          state.items = state.items.filter((i) => !i.completed);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('search-input').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderAll(); });
+        document.getElementById('subject-filter').addEventListener('change', (e) => { state.subjectFilter = e.target.value; renderAll(); });
+        document.getElementById('status-filter-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-status]');
+          if (!btn) return;
+          state.statusFilter = btn.dataset.status;
+          if (state.statusFilter === 'completed') state.urgencyFilter = 'all';
+          renderAll();
+        });
+        document.getElementById('urgency-filter-group').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-urgency]');
+          if (!btn) return;
+          state.urgencyFilter = btn.dataset.urgency;
+          if (state.urgencyFilter !== 'all' && state.statusFilter === 'completed') state.statusFilter = 'pending';
+          renderAll();
+        });
+        document.getElementById('reset-filters-btn').addEventListener('click', () => {
+          state.statusFilter = 'all'; state.subjectFilter = 'all'; state.urgencyFilter = 'all'; state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          renderAll();
+        });
+        document.querySelectorAll('[data-kpi]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.kpi;
+            state.statusFilter = 'pending';
+            state.urgencyFilter = k === 'pending' ? 'all' : (state.urgencyFilter === k ? 'all' : k);
+            renderAll();
+          });
+        });
+
+        // Timer controls
+        document.getElementById('timer-start-btn').addEventListener('click', () => {
+          if (state.isRunning) pauseTimer(); else startTimer();
+        });
+        document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+        document.getElementById('mode-focus-btn').addEventListener('click', () => {
+          state.timerMode = 'focus';
+          pauseTimer();
+          state.remainingSec = state.focusMin * 60;
+          renderAll();
+        });
+        document.getElementById('mode-break-btn').addEventListener('click', () => {
+          state.timerMode = 'break';
+          pauseTimer();
+          state.remainingSec = state.breakMin * 60;
+          renderAll();
+        });
+        document.getElementById('timer-sound-btn').addEventListener('click', () => { state.soundEnabled = !state.soundEnabled; renderTimer(); });
+        document.getElementById('timer-settings-btn').addEventListener('click', () => {
+          document.getElementById('timer-settings-panel').classList.toggle('hidden');
+        });
+        document.getElementById('focus-min-input').addEventListener('change', (e) => {
+          state.focusMin = Math.min(90, Math.max(1, Number(e.target.value) || 25));
+          e.target.value = state.focusMin;
+          if (!state.isRunning && state.timerMode === 'focus') state.remainingSec = state.focusMin * 60;
+          renderTimer();
+        });
+        document.getElementById('break-min-input').addEventListener('change', (e) => {
+          state.breakMin = Math.min(30, Math.max(1, Number(e.target.value) || 5));
+          e.target.value = state.breakMin;
+          if (!state.isRunning && state.timerMode === 'break') state.remainingSec = state.breakMin * 60;
+          renderTimer();
+        });
+        document.getElementById('linked-homework-select').addEventListener('change', (e) => {
+          state.activeHomeworkId = e.target.value || null;
+          renderAll();
+        });
+        document.getElementById('unlink-homework-btn').addEventListener('click', () => {
+          state.activeHomeworkId = null;
+          renderAll();
+        });
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
